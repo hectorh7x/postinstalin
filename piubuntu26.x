@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # ==============================================================================
-# Ubuntu 26.x Post-Install Script (Interactive & Unattended)
+# Ubuntu 26.04 LTS (Resolute Raccoon) Post-Install Script
 # Must be run as root or using sudo
 # ==============================================================================
 
@@ -14,7 +14,7 @@ if [[ "$EUID" -ne 0 ]]; then
   exit 1
 fi
 
-echo "🔧 Actualizando el sistema en Ubuntu 26.x..."
+echo "🔧 Actualizando el sistema en Ubuntu 26.04..."
 apt update -y && apt upgrade -y
 
 # ------------------------------------------------------------------------------
@@ -28,11 +28,11 @@ apt update -y && apt upgrade -y
 # - mc (Midnight Commander): Gestor de archivos visual en modo texto.
 # - mtr: Diagnóstico de red que combina ping y traceroute.
 # - nano: Editor de texto simple en terminal.
-# - netcat: Herramienta multipropósito para redes y sockets TCP/UDP.
 # - net-tools: Utilidades de red clásicas (netstat, ifconfig).
 # - nmap: Escáner de puertos y auditoría de red.
 # - rsync: Sincronización y copia rápida de archivos locales o remotos.
 # - tar: Compresión y descompresión de archivos.
+# - timeshift: Crea snapshots y puntos de restauración del sistema (archivos de sistema y configuraciones) para revertir cambios fallidos.
 # - tree: Visualizador de directorios en formato de árbol.
 # - unzip: Descompresión de archivos ZIP.
 # - vim: Editor de texto avanzado en terminal.
@@ -40,7 +40,7 @@ apt update -y && apt upgrade -y
 # - zip: Compresión de archivos en formato ZIP.
 # - zstd: Algoritmo de compresión moderno y de ultra alto rendimiento.
 echo "🧰 Instalando herramientas esenciales y de red..."
-apt install -y bash-completion curl dnsutils git htop mc mtr nano netcat net-tools nmap rsync tar tree unzip vim wget zip zstd timeshift
+apt install -y bash-completion curl dnsutils git htop mc mtr nano net-tools nmap rsync tar timeshift tree unzip vim wget zip zstd
 
 
 # ------------------------------------------------------------------------------
@@ -79,33 +79,42 @@ fi
 echo ""
 read -p "❓ ¿Deseas instalar Docker y Docker Compose? (s/n): " install_docker
 if [[ "$install_docker" =~ ^[Ss]$ ]]; then
-    # - docker.io: Motor de contenedores para crear y ejecutar contenedores.
-    # - docker-compose-v2: Herramienta de orquestación para aplicaciones multi-contenedor.
+    # - docker-ce: Motor de contenedores Docker Community Edition.
+    # - docker-ce-cli: Cliente CLI para comunicarse con el daemon de Docker.
+    # - containerd.io: Runtime de contenedores administrado por Docker.
+    # - docker-buildx-plugin: Extensión para compilaciones avanzadas de imágenes (BuildKit).
+    # - docker-compose-plugin: Orquestación de servicios multi-contenedor con 'docker compose'.
     echo "🐳 Instalando Docker y Docker Compose..."
-    apt install -y ca-certificates gnupg
+    apt install -y ca-certificates curl gnupg
     install -m 0755 -d /etc/apt/keyrings
-    curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+    curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg
     chmod a+r /etc/apt/keyrings/docker.gpg
 
-    echo \
-      "deb [arch=\"$(dpkg --print-architecture)\" signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
-      \"$(. /etc/os-release && echo "$VERSION_CODENAME")\" stable" | \
-      tee /etc/api/sources.list.d/docker.list > /dev/null 2>&1 || \
-      echo \
-      "deb [arch=\"$(dpkg --print-architecture)\" signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
-      noble stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null
-    
+    ARCH="$(dpkg --print-architecture)"
+    CODENAME="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+
+    # Usa el codename actual si existe en el repo de Docker; de lo contrario cae a noble
+    if curl -fsSI "https://download.docker.com/linux/ubuntu/dists/${CODENAME}/InRelease" > /dev/null 2>&1; then
+        DOCKER_SUITE="$CODENAME"
+    else
+        echo "ℹ️ Repositorio de Docker para '${CODENAME}' no publicado aún; usando 'noble' como respaldo."
+        DOCKER_SUITE="noble"
+    fi
+
+    echo "deb [arch=${ARCH} signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu ${DOCKER_SUITE} stable" \
+        > /etc/apt/sources.list.d/docker.list
+
     apt update -y
     apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
     systemctl enable --now docker
-    echo "✅ Docker instalado y activo correctamente."
+    echo "✅ Docker instalado y activo correctamente (suite: ${DOCKER_SUITE})."
 else
     echo "⏭️ Omitiendo la instalación de Docker."
 fi
 
 
 # ------------------------------------------------------------------------------
-# GRUPO 3: AUDITORÍA DE SEGURIDAD, HARDENING Y VULNERABILIDADES (Opcional - Orden Alfabético)
+# GRUPO 3: AUDITORÍA DE SEGURIDAD, HARDENING Y VULNERABILIDADES (Opcional)
 # ------------------------------------------------------------------------------
 echo ""
 read -p "❓ ¿Deseas instalar herramientas de auditoría, OpenSCAP, Trivy y Fail2ban? (s/n): " install_audit
@@ -113,13 +122,34 @@ if [[ "$install_audit" =~ ^[Ss]$ ]]; then
     # - auditd: Sistema de auditoría y registro de llamadas al sistema a nivel de kernel.
     # - audispd-plugins: Complementos de reenvío y plugins para el servicio auditd.
     # - fail2ban: Prevención de ataques de fuerza bruta (bloqueo automático de IPs).
-    # - libopenscap8: Motor de evaluación y perfiles SCAP de cumplimiento normativo.
+    # - libopenscap33: Motor SCAP actualizado en Ubuntu 26.04 (reemplaza a libopenscap8).
+    # - openscap-common: Archivos y esquemas base de OpenSCAP.
     # - lynis: Auditoría de seguridad y análisis heurístico de configuraciones.
-    # - scap-security-guide: Guías de seguridad y perfiles de cumplimiento normativo.
-    # - trivy: Escáner integral para detección de vulnerabilidades (CVEs) y archivos.
-    echo "🛡️ Instalando OpenSCAP, Trivy y herramientas de hardening..."
-    apt install -y auditd audispd-plugins fail2ban libopenscap8 lynis scap-security-guide trivy
+    # - scap-security-guide: Guías de seguridad y perfiles de cumplimiento normativo (si está disponible).
+    # - trivy: Escáner integral para detección de vulnerabilidades (CVEs), secretos y configuraciones.
+    echo "🛡️ Instalando herramientas de auditoría y hardening..."
+    apt install -y auditd audispd-plugins fail2ban libopenscap33 openscap-common lynis
+
+    # Instala scap-security-guide solo si está disponible en los repositorios configurados
+    if apt-cache show scap-security-guide > /dev/null 2>&1; then
+        apt install -y scap-security-guide
+    else
+        echo "⚠️ 'scap-security-guide' no está disponible en los repositorios de Ubuntu 26.04; se omite sin detener el script."
+    fi
+
+    echo "📦 Configurando repositorio oficial de Trivy..."
+    apt install -y wget gnupg
+    install -m 0755 -d /usr/share/keyrings
+    wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor --yes -o /usr/share/keyrings/trivy.gpg
+    chmod a+r /usr/share/keyrings/trivy.gpg
+    echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" \
+        > /etc/apt/sources.list.d/trivy.list
+
+    apt update -y
+    apt install -y trivy
+
     systemctl enable --now fail2ban
+    systemctl enable --now auditd || true
     echo "✅ Herramientas de auditoría, OpenSCAP y Trivy instaladas correctamente."
 else
     echo "⏭️ Omitiendo herramientas de auditoría."
@@ -142,14 +172,16 @@ fi
 echo "🧪 Instalando herramientas de hardware y diagnóstico..."
 apt install -y dmidecode iotop iproute2 lm-sensors lshw pciutils procps smartmontools usbutils util-linux
 
+
 # ------------------------------------------------------------------------------
 # SEGURIDAD Y CORTAFUEGOS (UFW)
 # ------------------------------------------------------------------------------
-# - ufw: Interfaz simplificada para gestionar el cortafuegos.
+# - ufw: Interfaz simplificada para gestionar el cortafuegos del sistema.
 echo "🔥 Configurando UFW (SSH solamente)..."
 apt install -y ufw
 ufw allow OpenSSH
 ufw --force enable
+
 
 # ------------------------------------------------------------------------------
 # MONITOREO Y RENDIMIENTO HISTÓRICO
@@ -159,8 +191,9 @@ echo "📊 Instalando herramientas de monitoreo..."
 apt install -y sysstat
 systemctl enable --now sysstat
 
+
 echo "🧹 Limpiando el sistema..."
 apt autoremove -y
 apt clean
 
-echo "✅ Configuración post-instalación completada. ¡Ubuntu 26.x está listo!"
+echo "✅ Configuración post-instalación completada. ¡Ubuntu 26.04 está listo!"
