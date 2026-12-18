@@ -17,40 +17,57 @@ fi
 echo "🔧 Actualizando el sistema en Ubuntu 26.04..."
 apt update -y && apt upgrade -y
 
+
 # ------------------------------------------------------------------------------
-# HERRAMIENTAS ESENCIALES Y DE RED (Instalación por defecto - Orden Alfabético)
+# GRUPO 1: HERRAMIENTAS ESENCIALES (Instalación por defecto - Orden Alfabético)
 # ------------------------------------------------------------------------------
 # - bash-completion: Autocompletado avanzado para comandos en la terminal.
+# - ca-certificates: Certificados de autoridad para conexiones HTTPS seguras.
+# - chrony: Sincronización precisa de hora (clave en VMs tras pausas o snapshots).
 # - curl: Descarga de archivos y peticiones HTTP desde la línea de comandos.
 # - dnsutils: Utilidades de consulta DNS esenciales (dig, nslookup).
 # - git: Sistema de control de versiones.
+# - gnupg: Gestión de claves criptográficas para verificar repositorios.
 # - htop: Monitor interactivo de procesos del sistema.
+# - lsof: Muestra qué procesos tienen abiertos archivos, volúmenes o puertos.
 # - mc (Midnight Commander): Gestor de archivos visual en modo texto.
 # - mtr: Diagnóstico de red que combina ping y traceroute.
 # - nano: Editor de texto simple en terminal.
 # - net-tools: Utilidades de red clásicas (netstat, ifconfig).
 # - nmap: Escáner de puertos y auditoría de red.
+# - qemu-guest-agent: Integración con hipervisores KVM/Proxmox (IP, apagado limpio, fsfreeze).
+# - rclone: Sincronización y gestión de almacenamiento en la nube.
+# - restic: Herramienta moderna de copias de seguridad cifradas y deduplicadas.
 # - rsync: Sincronización y copia rápida de archivos locales o remotos.
 # - tar: Compresión y descompresión de archivos.
-# - timeshift: Crea snapshots y puntos de restauración del sistema (archivos de sistema y configuraciones) para revertir cambios fallidos.
+# - timeshift: Crea snapshots y puntos de restauración del sistema.
+# - tmux: Multiplexor de terminal para sesiones persistentes vía SSH.
 # - tree: Visualizador de directorios en formato de árbol.
 # - unzip: Descompresión de archivos ZIP.
 # - vim: Editor de texto avanzado en terminal.
 # - wget: Descarga de archivos desde la web.
 # - zip: Compresión de archivos en formato ZIP.
 # - zstd: Algoritmo de compresión moderno y de ultra alto rendimiento.
-echo "🧰 Instalando herramientas esenciales y de red..."
-apt install -y bash-completion curl dnsutils git htop mc mtr nano net-tools nmap rsync tar timeshift tree unzip vim wget zip zstd
+echo "🧰 Instalando Grupo 1 (herramientas esenciales)..."
+apt install -y \
+  bash-completion ca-certificates chrony curl dnsutils git gnupg htop lsof mc \
+  mtr nano net-tools nmap qemu-guest-agent rclone restic rsync tar timeshift \
+  tmux tree unzip vim wget zip zstd
+
+systemctl enable --now chrony
+# Solo arranca si existe el canal virtio del hipervisor (evita errores en equipos físicos/VirtualBox)
+systemctl enable --now qemu-guest-agent || true
 
 
 # ------------------------------------------------------------------------------
-# GRUPO 1: HERRAMIENTAS MODERNAS Y ADICIONALES (Opcional - Orden Alfabético)
+# GRUPO 2: HERRAMIENTAS ADICIONALES (Opcional - Orden Alfabético)
 # ------------------------------------------------------------------------------
 echo ""
-read -p "❓ ¿Deseas instalar el grupo de herramientas modernas y adicionales (bat, btop, eza, fd, etc.)? (s/n): " install_modern
-if [[ "$install_modern" =~ ^[Ss]$ ]]; then
+read -p "❓ ¿Deseas instalar el Grupo 2: herramientas adicionales (bat, btop, duf, eza, yq, etc.)? (s/n): " install_additional
+if [[ "$install_additional" =~ ^[Ss]$ ]]; then
     # - bat: Reemplazo de 'cat' con resaltado de sintaxis e integración con Git.
     # - btop: Monitor de recursos moderno, detallado y visual con soporte de ratón.
+    # - duf: Alternativa visual y moderna a 'df -h' para ver uso de discos.
     # - eza: Reemplazo moderno y colorido para el comando 'ls' (con soporte de Git).
     # - fd-find: Alternativa rápida, amigable e intuitiva al comando 'find'.
     # - fzf: Buscador difuso (fuzzy finder) interactivo para archivos e historial.
@@ -58,8 +75,9 @@ if [[ "$install_modern" =~ ^[Ss]$ ]]; then
     # - jq: Procesador liviano y flexible de archivos JSON.
     # - ncdu: Analizador visual de uso de disco en modo texto.
     # - ripgrep (rg): Herramienta de búsqueda de texto ultrarrápida.
-    echo "🧰 Instalando herramientas modernas y adicionales..."
-    apt install -y bat btop eza fd-find fzf inotify-tools jq ncdu ripgrep
+    # - yq: Procesador de archivos YAML (equivalente a jq, ideal para Docker Compose).
+    echo "🧰 Instalando Grupo 2 (herramientas adicionales)..."
+    apt install -y bat btop duf eza fd-find fzf inotify-tools jq ncdu ripgrep yq
 
     echo "🔗 Configurando enlaces simbólicos para comandos modernos..."
     if command -v fdfind &> /dev/null && [ ! -e /usr/local/bin/fd ]; then
@@ -69,23 +87,22 @@ if [[ "$install_modern" =~ ^[Ss]$ ]]; then
         ln -s "$(which batcat)" /usr/local/bin/bat
     fi
 else
-    echo "⏭️ Omitiendo herramientas modernas y adicionales."
+    echo "⏭️ Omitiendo Grupo 2 (herramientas adicionales)."
 fi
 
 
 # ------------------------------------------------------------------------------
-# GRUPO 2: ENTORNO DE CONTENEDORES - DOCKER (Opcional)
+# GRUPO 3: ENTORNO DE CONTENEDORES - DOCKER (Opcional)
 # ------------------------------------------------------------------------------
 echo ""
-read -p "❓ ¿Deseas instalar Docker y Docker Compose? (s/n): " install_docker
+read -p "❓ ¿Deseas instalar el Grupo 3: Docker y Docker Compose? (s/n): " install_docker
 if [[ "$install_docker" =~ ^[Ss]$ ]]; then
     # - docker-ce: Motor de contenedores Docker Community Edition.
     # - docker-ce-cli: Cliente CLI para comunicarse con el daemon de Docker.
     # - containerd.io: Runtime de contenedores administrado por Docker.
-    # - docker-buildx-plugin: Extensión para compilaciones avanzadas de imágenes (BuildKit).
-    # - docker-compose-plugin: Orquestación de servicios multi-contenedor con 'docker compose'.
-    echo "🐳 Instalando Docker y Docker Compose..."
-    apt install -y ca-certificates curl gnupg
+    # - docker-buildx-plugin: Extensión para compilaciones avanzadas (BuildKit).
+    # - docker-compose-plugin: Orquestación multi-contenedor con 'docker compose'.
+    echo "🐳 Instalando Grupo 3 (Docker y Docker Compose)..."
     install -m 0755 -d /etc/apt/keyrings
     curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg
     chmod a+r /etc/apt/keyrings/docker.gpg
@@ -109,87 +126,8 @@ if [[ "$install_docker" =~ ^[Ss]$ ]]; then
     systemctl enable --now docker
     echo "✅ Docker instalado y activo correctamente (suite: ${DOCKER_SUITE})."
 else
-    echo "⏭️ Omitiendo la instalación de Docker."
+    echo "⏭️ Omitiendo Grupo 3 (Docker)."
 fi
-
-
-# ------------------------------------------------------------------------------
-# GRUPO 3: AUDITORÍA DE SEGURIDAD, HARDENING Y VULNERABILIDADES (Opcional)
-# ------------------------------------------------------------------------------
-echo ""
-read -p "❓ ¿Deseas instalar herramientas de auditoría, OpenSCAP, Trivy y Fail2ban? (s/n): " install_audit
-if [[ "$install_audit" =~ ^[Ss]$ ]]; then
-    # - auditd: Sistema de auditoría y registro de llamadas al sistema a nivel de kernel.
-    # - audispd-plugins: Complementos de reenvío y plugins para el servicio auditd.
-    # - fail2ban: Prevención de ataques de fuerza bruta (bloqueo automático de IPs).
-    # - libopenscap33: Motor SCAP actualizado en Ubuntu 26.04 (reemplaza a libopenscap8).
-    # - openscap-common: Archivos y esquemas base de OpenSCAP.
-    # - lynis: Auditoría de seguridad y análisis heurístico de configuraciones.
-    # - scap-security-guide: Guías de seguridad y perfiles de cumplimiento normativo (si está disponible).
-    # - trivy: Escáner integral para detección de vulnerabilidades (CVEs), secretos y configuraciones.
-    echo "🛡️ Instalando herramientas de auditoría y hardening..."
-    apt install -y auditd audispd-plugins fail2ban libopenscap33 openscap-common lynis
-
-    # Instala scap-security-guide solo si está disponible en los repositorios configurados
-    if apt-cache show scap-security-guide > /dev/null 2>&1; then
-        apt install -y scap-security-guide
-    else
-        echo "⚠️ 'scap-security-guide' no está disponible en los repositorios de Ubuntu 26.04; se omite sin detener el script."
-    fi
-
-    echo "📦 Configurando repositorio oficial de Trivy..."
-    apt install -y wget gnupg
-    install -m 0755 -d /usr/share/keyrings
-    wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor --yes -o /usr/share/keyrings/trivy.gpg
-    chmod a+r /usr/share/keyrings/trivy.gpg
-    echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" \
-        > /etc/apt/sources.list.d/trivy.list
-
-    apt update -y
-    apt install -y trivy
-
-    systemctl enable --now fail2ban
-    systemctl enable --now auditd || true
-    echo "✅ Herramientas de auditoría, OpenSCAP y Trivy instaladas correctamente."
-else
-    echo "⏭️ Omitiendo herramientas de auditoría."
-fi
-
-
-# ------------------------------------------------------------------------------
-# HERRAMIENTAS DE HARDWARE Y DIAGNÓSTICO (Instalación por defecto - Orden Alfabético)
-# ------------------------------------------------------------------------------
-# - dmidecode: Extrae información del hardware del sistema desde la tabla DMI/SMBIOS.
-# - iotop: Monitor de uso de E/S (I/O) de disco en tiempo real por proceso.
-# - iproute2: Herramientas modernas de gestión de red.
-# - lm-sensors: Monitorea temperaturas de la CPU, voltajes y ventiladores.
-# - lshw: Muestra información detallada sobre la configuración de hardware.
-# - pciutils: Listan dispositivos PCI conectados al sistema.
-# - procps: Utilidades básicas del núcleo y gestión de procesos del sistema.
-# - smartmontools: Monitorea el estado de salud de discos duros/SSD (S.M.A.R.T.).
-# - usbutils: Listan dispositivos USB conectados al sistema.
-# - util-linux: Utilidades básicas del sistema y particionado.
-echo "🧪 Instalando herramientas de hardware y diagnóstico..."
-apt install -y dmidecode iotop iproute2 lm-sensors lshw pciutils procps smartmontools usbutils util-linux
-
-
-# ------------------------------------------------------------------------------
-# SEGURIDAD Y CORTAFUEGOS (UFW)
-# ------------------------------------------------------------------------------
-# - ufw: Interfaz simplificada para gestionar el cortafuegos del sistema.
-echo "🔥 Configurando UFW (SSH solamente)..."
-apt install -y ufw
-ufw allow OpenSSH
-ufw --force enable
-
-
-# ------------------------------------------------------------------------------
-# MONITOREO Y RENDIMIENTO HISTÓRICO
-# ------------------------------------------------------------------------------
-# - sysstat: Recopila métricas históricas de rendimiento (CPU, I/O de disco, memoria).
-echo "📊 Instalando herramientas de monitoreo..."
-apt install -y sysstat
-systemctl enable --now sysstat
 
 
 echo "🧹 Limpiando el sistema..."
