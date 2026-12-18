@@ -40,9 +40,11 @@ apt update -y && apt upgrade -y
 # - restic: Herramienta moderna de copias de seguridad cifradas y deduplicadas.
 # - rsync: Sincronización y copia rápida de archivos locales o remotos.
 # - tar: Compresión y descompresión de archivos.
+# - tcpdump: Captura y análisis de paquetes de red en línea de comandos.
 # - timeshift: Crea snapshots y puntos de restauración del sistema.
 # - tmux: Multiplexor de terminal para sesiones persistentes vía SSH.
 # - tree: Visualizador de directorios en formato de árbol.
+# - ufw: Interfaz simplificada para gestionar el cortafuegos.
 # - unzip: Descompresión de archivos ZIP.
 # - vim: Editor de texto avanzado en terminal.
 # - wget: Descarga de archivos desde la web.
@@ -51,12 +53,18 @@ apt update -y && apt upgrade -y
 echo "🧰 Instalando Grupo 1 (herramientas esenciales)..."
 apt install -y \
   bash-completion ca-certificates chrony curl dnsutils git gnupg htop lsof mc \
-  mtr nano net-tools nmap qemu-guest-agent rclone restic rsync tar timeshift \
-  tmux tree unzip vim wget zip zstd
+  mtr nano net-tools nmap qemu-guest-agent rclone restic rsync tar tcpdump \
+  timeshift tmux tree ufw unzip vim wget zip zstd
 
 systemctl enable --now chrony
 # Solo arranca si existe el canal virtio del hipervisor (evita errores en equipos físicos/VirtualBox)
 systemctl enable --now qemu-guest-agent || true
+
+# Base segura para depurar conexiones sin bloquear SSH (ajusta el puerto si usas uno distinto)
+ufw default deny incoming
+ufw default allow outgoing
+ufw allow OpenSSH
+ufw --force enable
 
 
 # ------------------------------------------------------------------------------
