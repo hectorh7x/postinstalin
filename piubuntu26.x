@@ -141,7 +141,7 @@ fi
 # CONTROL / AUTOMATIZACIÓN - ANSIBLE (Opcional - Solo nodo de control)
 # ------------------------------------------------------------------------------
 echo ""
-read -r -p "❓ ¿Instalar Ansible en esta máquina (nodo de control)? (s/n): " install_ansible
+read -r -p "❓PILAS, solo en el nodo principal ¿Instalar Ansible en esta máquina (nodo de control)? (s/n): " install_ansible
 if [[ "$install_ansible" =~ ^[Ss]$ ]]; then
   echo "⚙️ Instalando pipx y ansible-core..."
   apt install -y pipx python3-venv sshpass
