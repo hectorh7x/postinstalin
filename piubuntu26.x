@@ -137,6 +137,21 @@ else
     echo "⏭️ Omitiendo Grupo 3 (Docker)."
 fi
 
+# ------------------------------------------------------------------------------
+# CONTROL / AUTOMATIZACIÓN - ANSIBLE (Opcional - Solo nodo de control)
+# ------------------------------------------------------------------------------
+echo ""
+read -r -p "❓ ¿Instalar Ansible en esta máquina (nodo de control)? (s/n): " install_ansible
+if [[ "$install_ansible" =~ ^[Ss]$ ]]; then
+  echo "⚙️ Instalando pipx y ansible-core..."
+  apt install -y pipx python3-venv sshpass
+  pipx ensurepath
+  PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install --include-deps ansible-core
+  echo "✅ Ansible instalado en /usr/local/bin/ansible (verifica con: ansible --version)."
+else
+  echo "⏭️ Omitiendo Ansible."
+fi
+
 
 echo "🧹 Limpiando el sistema..."
 apt autoremove -y
